@@ -121,5 +121,4 @@ public class AppCardDeliveryTest {
         assertTrue(notification.contains(date),
                 "В уведомлении нет ожидаемой даты '" + date + "': " + notification);
     }
-
 }
