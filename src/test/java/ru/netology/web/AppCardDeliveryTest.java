@@ -1,6 +1,7 @@
 package ru.netology.web;
 
 import com.codeborne.selenide.Condition;
+import com.codeborne.selenide.ElementsCollection;
 import com.codeborne.selenide.Selenide;
 import com.codeborne.selenide.SelenideElement;
 import org.junit.jupiter.api.Test;
@@ -11,11 +12,9 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 
 import static com.codeborne.selenide.Condition.*;
-import static com.codeborne.selenide.Selectors.byText;
 import static com.codeborne.selenide.Selectors.withText;
 import static com.codeborne.selenide.Selenide.$;
 import static com.codeborne.selenide.Selenide.$$;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class AppCardDeliveryTest {
 
@@ -28,15 +27,12 @@ public class AppCardDeliveryTest {
         Selenide.open("http://localhost:9999");
 
         $(".form").$("[data-test-id='city'] input")
-                .setValue("Москва")
-                .press(Keys.DOWN)
-                .pressEnter();
+                .setValue("Москва");
 
         String date = generateDate(4, "dd.MM.yyyy");
         $(".form").$("[data-test-id='date'] input")
                 .press(Keys.chord(Keys.SHIFT, Keys.HOME), Keys.BACK_SPACE)
-                .setValue(date)
-                .pressEscape();
+                .setValue(date);
 
         $(".form").$("[data-test-id='name'] input").setValue("Иван Иванов");
         $(".form").$("[data-test-id='phone'] input").setValue("+79991234567");
@@ -53,9 +49,8 @@ public class AppCardDeliveryTest {
 
     // Задача 2
     @Test
-    public void shouldHappyCaseTest2Pos() {
+    public void shouldHappyCaseTest2Pos2() {
         Selenide.open("http://localhost:9999");
-
         $(".form").$("[data-test-id='city'] input").setValue("Мо");
         $$(".menu-item__control").find(exactText("Москва")).click();
 
@@ -63,7 +58,12 @@ public class AppCardDeliveryTest {
         String day = String.valueOf(Integer.parseInt(date.substring(0, 2)));
 
         $(".form").$("[data-test-id='date'] input").click();
-        $(byText(day)).shouldBe(Condition.visible, Duration.ofSeconds(5)).click();
+
+        // Календарь лежит в попапе с классом .calendar (а не в [data-test-id='calendar'])
+        ElementsCollection days = $$(".calendar .calendar__day");
+        days.findBy(exactText(day))
+                .shouldBe(Condition.visible, Duration.ofSeconds(5))
+                .click();
 
         $(".form").$("[data-test-id='name'] input").setValue("Иван Иванов");
         $(".form").$("[data-test-id='phone'] input").setValue("+79991234567");
@@ -72,9 +72,13 @@ public class AppCardDeliveryTest {
         if (!agreement.$("input").isSelected()) {
             agreement.click();
         }
-
         $$("button").find(exactText("Забронировать")).click();
-        $(withText("Успешно!")).shouldBe(Condition.visible, Duration.ofSeconds(15));
+
+        // Проверяем блок успеха и сообщение с датой запланированной встречи
+        $("[data-test-id='notification']").shouldBe(Condition.visible, Duration.ofSeconds(15));
+        $("[data-test-id='notification'] .notification__content")
+                .shouldBe(Condition.visible, Duration.ofSeconds(5))
+                .shouldHave(Condition.exactText("Встреча успешно забронирована на " + date));
     }
 
     // с переходом через новый год
@@ -101,9 +105,11 @@ public class AppCardDeliveryTest {
             $(".calendar__arrow_direction_right[data-step='1']").click();
         }
 
-        // кликаем по дню по тексту и дожидаемся, что поле приняло нашу дату
-        $(byText(day)).shouldBe(Condition.visible, Duration.ofSeconds(5)).click();
-        $(".form").$("[data-test-id='date'] input").shouldHave(value(date), Duration.ofSeconds(5));
+        // Кликаем по дню из коллекции дней календаря (не по всей странице)
+        ElementsCollection days = $$(".calendar .calendar__day");
+        days.findBy(exactText(day))
+                .shouldBe(Condition.visible, Duration.ofSeconds(5))
+                .click();
 
         $(".form").$("[data-test-id='name'] input").setValue("Иван Иванов");
         $(".form").$("[data-test-id='phone'] input").setValue("+79991234567");
@@ -115,10 +121,10 @@ public class AppCardDeliveryTest {
 
         $$("button").find(exactText("Забронировать")).click();
 
-        String notification = $(".notification").shouldBe(Condition.visible, Duration.ofSeconds(15)).getText();
-        System.out.println("Уведомление: " + notification);
-
-        assertTrue(notification.contains(date),
-                "В уведомлении нет ожидаемой даты '" + date + "': " + notification);
+        // Проверяем видимость блока уведомления и текст сообщения с датой
+        $("[data-test-id='notification']").shouldBe(Condition.visible, Duration.ofSeconds(15));
+        $("[data-test-id='notification'] .notification__content")
+                .shouldBe(Condition.visible, Duration.ofSeconds(5))
+                .shouldHave(Condition.exactText("Встреча успешно забронирована на " + date));
     }
 }
