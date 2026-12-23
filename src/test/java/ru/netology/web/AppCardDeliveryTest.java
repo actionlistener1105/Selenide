@@ -23,6 +23,46 @@ public class AppCardDeliveryTest {
     }
 
     @Test
+    public void shouldHappyCaseTestPos1() {
+        Selenide.open("http://localhost:9999");
+
+        $(".form").$("[data-test-id='city'] input")
+                .setValue("Москва");
+
+        String date = generateDate(4, "dd.MM.yyyy");
+        $(".form").$("[data-test-id='date'] input")
+                .press(Keys.chord(Keys.SHIFT, Keys.HOME), Keys.BACK_SPACE)
+                .setValue(date);
+
+        $(".form").$("[data-test-id='name'] input").setValue("Иван Иванов");
+        $(".form").$("[data-test-id='phone'] input").setValue("+79991234567");
+
+        SelenideElement agreement = $(".form").$("[data-test-id='agreement']");
+        if (!agreement.$("input").isSelected()) {
+            agreement.click();
+        }
+        agreement.$("input").shouldBe(selected);
+
+        $$("button").find(exactText("Забронировать")).click();
+
+        // 1. Само уведомление видимо
+        SelenideElement notification = $("[data-test-id='notification']");
+        notification.shouldBe(visible, Duration.ofSeconds(15));
+
+        // 2. Заголовок уведомления
+        notification.$(".notification__title")
+                .shouldHave(exactText("Успешно!"));
+
+        // 3. Дата в уведомлении совпадает с введённой
+        notification.$(".notification__content")
+                .shouldHave(text("Встреча успешно забронирована на " + date));
+
+        // 4. Уведомление можно закрыть (подтверждает, что это модалка успеха)
+        notification.$(".notification__closer").click();
+        notification.shouldNotBe(visible);
+    }
+
+    @Test
     public void shouldHappyCaseTestPos() {
         Selenide.open("http://localhost:9999");
 
